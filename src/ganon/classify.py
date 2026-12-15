@@ -30,11 +30,17 @@ def classify(cfg):
     run_ganon_classify = " ".join(
         [
             cfg.path_exec["classify"],
-            "--single-reads " + ",".join(cfg.single_reads) if cfg.single_reads else "",
-            "--paired-reads " + ",".join(cfg.paired_reads) if cfg.paired_reads else "",
-            "--batch-reads " + ",".join(cfg.batch_reads) if cfg.batch_reads else "",
-            "--ibf " + filter_files,
-            "--tax " + tax_files if tax_files else "",
+            "--single-reads '" + "','".join(cfg.single_reads) + "'"
+            if cfg.single_reads
+            else "",
+            "--paired-reads '" + "','".join(cfg.paired_reads) + "'"
+            if cfg.paired_reads
+            else "",
+            "--batch-reads '" + "','".join(cfg.batch_reads) + "'"
+            if cfg.batch_reads
+            else "",
+            "--ibf '" + filter_files + "'",
+            "--tax '" + tax_files + "'" if tax_files else "",
             "--hierarchy-labels " + ",".join(cfg.hierarchy_labels)
             if cfg.hierarchy_labels
             else "",
@@ -47,7 +53,7 @@ def classify(cfg):
             "--fpr-query " + ",".join([str(fq) for fq in cfg.fpr_query])
             if cfg.fpr_query
             else "",
-            "--output-prefix " + cfg.output_prefix if cfg.output_prefix else "",
+            "--output-prefix '" + cfg.output_prefix + "'" if cfg.output_prefix else "",
             "--skip-lca" if cfg.multiple_matches != "lca" else "",
             "--output-lca" if cfg.multiple_matches == "lca" and cfg.output_one else "",
             "--output-all" if cfg.output_all or cfg.multiple_matches == "em" else "",
