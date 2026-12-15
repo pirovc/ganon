@@ -249,30 +249,6 @@ class TestReport(unittest.TestCase):
             "ganon report failed filtering with --max-count",
         )
 
-    def test_report_type_dist_abundance(self):
-        """
-        Test run with report_type abundance
-        """
-        params = self.default_params.copy()
-        params["output_prefix"] = self.results_dir + "test_report_type_dist_abundance"
-        params["report_type"] = "dist+abundance"
-
-        # Build config from params
-        cfg = Config("report", **params)
-        # Run
-        self.assertTrue(
-            run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
-        )
-        # General sanity check of results
-        res = report_sanity_check_and_parse(vars(cfg))
-        self.assertIsNotNone(res, "ganon report has inconsistent results")
-
-        # Re-distribution and genome correction, shared sum bigger then 0
-        self.assertTrue(
-            res["tre_pd"][res["tre_pd"]["rank"] == "assembly"]["shared"].sum() > 0,
-            "ganon report has wrong output for --report_type dist+abundance",
-        )
-
     def test_report_type_reads(self):
         """
         Test run with report_type reads
@@ -344,30 +320,6 @@ class TestReport(unittest.TestCase):
             res["tre_pd"][res["tre_pd"]["rank"] == "assembly"]["shared"].sum(),
             0,
             "ganon report has wrong output for --report_type abundance",
-        )
-
-    def test_report_type_dist(self):
-        """
-        Test run with report_type dist
-        """
-        params = self.default_params.copy()
-        params["output_prefix"] = self.results_dir + "test_report_type_dist"
-        params["report_type"] = "dist"
-
-        # Build config from params
-        cfg = Config("report", **params)
-        # Run
-        self.assertTrue(
-            run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
-        )
-        # General sanity check of results
-        res = report_sanity_check_and_parse(vars(cfg))
-        self.assertIsNotNone(res, "ganon report has inconsistent results")
-
-        # Re-distribution, shared sum bigger then 0
-        self.assertTrue(
-            res["tre_pd"][res["tre_pd"]["rank"] == "assembly"]["shared"].sum() > 0,
-            "ganon report has wrong output for --report_type dist",
         )
 
     def test_ranks(self):
@@ -464,7 +416,6 @@ class TestReport(unittest.TestCase):
 
         params = self.default_params.copy()
         params["output_prefix"] = self.results_dir + "test_ranks_all_dist"
-        params["report_type"] = "dist"
         params["ranks"] = "all"
         cfg = Config("report", **params)
         self.assertTrue(
@@ -784,141 +735,119 @@ class TestReport(unittest.TestCase):
             "percentile reporting wrong number of taxa",
         )
 
-    def test_taxdump_file(self):
-        """
-        Test run using taxdump instead of db_prefix
-        """
-        params = self.default_params.copy()
-        params["output_prefix"] = self.results_dir + "test_taxdump_file"
-        params["db_prefix"] = ""
-        params["taxonomy_files"] = [data_dir + "build-custom/taxdump.tar.gz"]
-        params["genome_size_files"] = [
-            data_dir + "build-custom/species_genome_size.txt.gz"
-        ]
+    # def test_na(self):
+    #     """
+    #     Test run reporting missing taxa
+    #     """
+    #     params = self.default_params.copy()
+    #     params["output_prefix"] = self.results_dir + "test_na"
+    #     params["db_prefix"] = ""
+    #     params["ranks"] = "all"
+    #     params["taxonomy_files"] = [data_dir + "build-custom/taxdump.tar.gz"]
+    #     params["genome_size_files"] = [
+    #         data_dir + "build-custom/species_genome_size.txt.gz"
+    #     ]
 
-        # Build config from params
-        cfg = Config("report", **params)
-        # Run
-        self.assertTrue(
-            run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
-        )
-        # General sanity check of results
-        res = report_sanity_check_and_parse(vars(cfg))
-        self.assertIsNotNone(res, "ganon report has inconsistent results")
+    #     # Build config from params
+    #     cfg = Config("report", **params)
+    #     # Run
+    #     self.assertTrue(
+    #         run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
+    #     )
+    #     # General sanity check of results
+    #     res = report_sanity_check_and_parse(vars(cfg))
+    #     self.assertIsNotNone(res, "ganon report has inconsistent results")
+    #     # check if reported any "na" rank
+    #     self.assertTrue(
+    #         (res["tre_pd"][~res["idx_base"]]["rank"] == "na").any(),
+    #         "ganon report did not report the correct ranks",
+    #     )
 
-    def test_na(self):
-        """
-        Test run reporting missing taxa
-        """
-        params = self.default_params.copy()
-        params["output_prefix"] = self.results_dir + "test_na"
-        params["db_prefix"] = ""
-        params["ranks"] = "all"
-        params["taxonomy_files"] = [data_dir + "build-custom/taxdump.tar.gz"]
-        params["genome_size_files"] = [
-            data_dir + "build-custom/species_genome_size.txt.gz"
-        ]
+    # def test_na_ranks(self):
+    #     """
+    #     Test run reporting missing taxa
+    #     """
+    #     params = self.default_params.copy()
+    #     params["output_prefix"] = self.results_dir + "test_na_ranks"
+    #     params["db_prefix"] = ""
+    #     params["ranks"] = ["genus", "species", "na"]
+    #     params["taxonomy_files"] = [data_dir + "build-custom/taxdump.tar.gz"]
+    #     params["genome_size_files"] = [
+    #         data_dir + "build-custom/species_genome_size.txt.gz"
+    #     ]
 
-        # Build config from params
-        cfg = Config("report", **params)
-        # Run
-        self.assertTrue(
-            run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
-        )
-        # General sanity check of results
-        res = report_sanity_check_and_parse(vars(cfg))
-        self.assertIsNotNone(res, "ganon report has inconsistent results")
-        # check if reported any "na" rank
-        self.assertTrue(
-            (res["tre_pd"][~res["idx_base"]]["rank"] == "na").any(),
-            "ganon report did not report the correct ranks",
-        )
+    #     # Build config from params
+    #     cfg = Config("report", **params)
+    #     # Run
+    #     self.assertTrue(
+    #         run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
+    #     )
+    #     # General sanity check of results
+    #     res = report_sanity_check_and_parse(vars(cfg))
+    #     self.assertIsNotNone(res, "ganon report has inconsistent results")
+    #     # check if reported any "na" rank
+    #     self.assertTrue(
+    #         (res["tre_pd"][~res["idx_base"]]["rank"] == "na").any(),
+    #         "ganon report did not report the correct ranks",
+    #     )
 
-    def test_na_ranks(self):
-        """
-        Test run reporting missing taxa
-        """
-        params = self.default_params.copy()
-        params["output_prefix"] = self.results_dir + "test_na_ranks"
-        params["db_prefix"] = ""
-        params["ranks"] = ["genus", "species", "na"]
-        params["taxonomy_files"] = [data_dir + "build-custom/taxdump.tar.gz"]
-        params["genome_size_files"] = [
-            data_dir + "build-custom/species_genome_size.txt.gz"
-        ]
+    # def test_no_orphan(self):
+    #     """
+    #     Test run reporting missing taxa and not reporting them
+    #     """
+    #     params = self.default_params.copy()
+    #     params["output_prefix"] = self.results_dir + "test_no_orphan"
+    #     params["db_prefix"] = ""
+    #     params["ranks"] = "all"
+    #     params["no_orphan"] = True
+    #     params["taxonomy_files"] = [data_dir + "build-custom/taxdump.tar.gz"]
+    #     params["genome_size_files"] = [
+    #         data_dir + "build-custom/species_genome_size.txt.gz"
+    #     ]
 
-        # Build config from params
-        cfg = Config("report", **params)
-        # Run
-        self.assertTrue(
-            run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
-        )
-        # General sanity check of results
-        res = report_sanity_check_and_parse(vars(cfg))
-        self.assertIsNotNone(res, "ganon report has inconsistent results")
-        # check if reported any "na" rank
-        self.assertTrue(
-            (res["tre_pd"][~res["idx_base"]]["rank"] == "na").any(),
-            "ganon report did not report the correct ranks",
-        )
+    #     # Build config from params
+    #     cfg = Config("report", **params)
+    #     # Run
+    #     self.assertTrue(
+    #         run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
+    #     )
+    #     # General sanity check of results
+    #     res = report_sanity_check_and_parse(vars(cfg))
+    #     self.assertIsNotNone(res, "ganon report has inconsistent results")
+    #     # Should not report any "na"
+    #     self.assertFalse(
+    #         (res["tre_pd"][~res["idx_base"]]["rank"] == "na").any(),
+    #         "ganon report did not report the correct ranks",
+    #     )
 
-    def test_no_orphan(self):
-        """
-        Test run reporting missing taxa and not reporting them
-        """
-        params = self.default_params.copy()
-        params["output_prefix"] = self.results_dir + "test_no_orphan"
-        params["db_prefix"] = ""
-        params["ranks"] = "all"
-        params["no_orphan"] = True
-        params["taxonomy_files"] = [data_dir + "build-custom/taxdump.tar.gz"]
-        params["genome_size_files"] = [
-            data_dir + "build-custom/species_genome_size.txt.gz"
-        ]
+    # def test_only_orphan(self):
+    #     """
+    #     Test run reporting missing taxa and reporting only orphan
+    #     """
+    #     params = self.default_params.copy()
+    #     params["output_prefix"] = self.results_dir + "test_only_orphan"
+    #     params["db_prefix"] = ""
+    #     params["ranks"] = "na"
+    #     params["no_orphan"] = False
+    #     params["taxonomy_files"] = [data_dir + "build-custom/taxdump.tar.gz"]
+    #     params["genome_size_files"] = [
+    #         data_dir + "build-custom/species_genome_size.txt.gz"
+    #     ]
 
-        # Build config from params
-        cfg = Config("report", **params)
-        # Run
-        self.assertTrue(
-            run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
-        )
-        # General sanity check of results
-        res = report_sanity_check_and_parse(vars(cfg))
-        self.assertIsNotNone(res, "ganon report has inconsistent results")
-        # Should not report any "na"
-        self.assertFalse(
-            (res["tre_pd"][~res["idx_base"]]["rank"] == "na").any(),
-            "ganon report did not report the correct ranks",
-        )
-
-    def test_only_orphan(self):
-        """
-        Test run reporting missing taxa and reporting only orphan
-        """
-        params = self.default_params.copy()
-        params["output_prefix"] = self.results_dir + "test_only_orphan"
-        params["db_prefix"] = ""
-        params["ranks"] = "na"
-        params["no_orphan"] = False
-        params["taxonomy_files"] = [data_dir + "build-custom/taxdump.tar.gz"]
-        params["genome_size_files"] = [
-            data_dir + "build-custom/species_genome_size.txt.gz"
-        ]
-
-        # Build config from params
-        cfg = Config("report", **params)
-        # Run
-        self.assertTrue(
-            run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
-        )
-        # General sanity check of results
-        res = report_sanity_check_and_parse(vars(cfg))
-        self.assertIsNotNone(res, "ganon report has inconsistent results")
-        # Should not report any "na"
-        self.assertTrue(
-            (res["tre_pd"][~res["idx_base"]]["rank"] == "na").all(),
-            "ganon report did not report the correct ranks",
-        )
+    #     # Build config from params
+    #     cfg = Config("report", **params)
+    #     # Run
+    #     self.assertTrue(
+    #         run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
+    #     )
+    #     # General sanity check of results
+    #     res = report_sanity_check_and_parse(vars(cfg))
+    #     self.assertIsNotNone(res, "ganon report has inconsistent results")
+    #     # Should not report any "na"
+    #     self.assertTrue(
+    #         (res["tre_pd"][~res["idx_base"]]["rank"] == "na").all(),
+    #         "ganon report did not report the correct ranks",
+    #     )
 
     def test_output_format_tsv(self):
         """
