@@ -159,6 +159,25 @@ class TestCorrectGenomeSize(unittest.TestCase):
             genome_sizes["9"] = strain_size
         return tree, target_counts, genome_sizes
 
+    @staticmethod
+    def mixed_example():
+        """
+        root
+        +-- G (genus)          50 Mb
+            +-- A (species)    10 Mb, 100 reads
+            +-- B (species)     1 Mb, 100 reads
+            +-- C (species)    20 Mb, 100 reads
+        """
+        tree = [
+            ("7", "1", "G", "genus"),
+            ("8", "7", "A", "species"),
+            ("9", "7", "B", "species"),
+            ("10", "7", "C", "species"),
+        ]
+        target_counts = {"8": 100, "9": 100, "10": 100}
+        genome_sizes = {"1": 1000, "7": 50, "8": 10, "9": 1, "10": 20}
+        return tree, target_counts, genome_sizes
+
     def test_global_normalization_simple(self):
         tree, target_counts, genome_sizes = self.simple_example()
         result, _, stderr = self.run_correction(
@@ -218,40 +237,71 @@ class TestCorrectGenomeSize(unittest.TestCase):
                 msg="total count was not preserved",
             )
 
-    def test_parent_size_used_when_target_size_missing(self):
-        # T (strain) has no valid size (1), so S1 size (10) is used
+    def test_mixed_corrected_and_uncorrected(self):
+        tree, target_counts, genome_sizes = self.mixed_example()
+        result, _, stderr = self.run_correction(
+            tree, target_counts, genome_sizes, ["all"]
+        )
+        # B (size 1) keeps its raw count.
+        # A and C share the remaining 200 reads: ratio = 100/10 + 100/20 = 15
+        self.assert_tree_values(
+            result,
+            {
+                "1": 300.0,
+                "7": 300.0,
+                "8": 133.3333,  # A: 200 * 10 / 15
+                "9": 100.0,  # B: uncorrected
+                "10": 66.6667,  # C: 200 * 5 / 15
+            },
+        )
+        self.assertAlmostEqual(
+            result["1"],
+            sum(target_counts.values()),
+            places=4,
+            msg="total count was not preserved with uncorrected targets",
+        )
+        self.assertIn(
+            "1 target(s) without genome size (1) not corrected",
+            stderr,
+            "missing uncorrected target warning",
+        )
+
+    def test_target_size_one_not_corrected(self):
+        # T (strain) has size 1 (unknown) and must not use S1 size (10)
         tree, target_counts, genome_sizes = self.proxy_example(strain_size=1)
         result, _, stderr = self.run_correction(
             tree, target_counts, genome_sizes, ["all"]
         )
-        # total ratio: 100/10 (T via S1) + 100/20 (S2) = 15
+        # T is uncorrected (raw count), S2 is the only corrected target
         self.assert_tree_values(
             result,
             {
                 "1": 200.0,
-                "9": 133.3333,  # T: 200 * 10 / 15
-                "10": 66.6667,  # S2: 200 * 5 / 15
+                "9": 100.0,  # T: raw count
+                "10": 100.0,  # S2: only corrected target
             },
         )
-        self.assertEqual(stderr, "", "parent proxy should not warn")
+        self.assertIn(
+            "1 target(s) without genome size (1) not corrected",
+            stderr,
+            "missing uncorrected target warning",
+        )
 
-    def test_root_size_used_when_no_parent_size(self):
+    def test_target_without_size_keeps_raw_counts(self):
         tree = [
             ("7", "1", "G", "genus"),
             ("8", "7", "S", "species"),
         ]
-        # No size for G nor S: root size is used
-        result, tax, stderr = self.run_correction(
-            tree, {"8": 100}, {"1": 1000}, ["all"]
-        )
+        # No size for G nor S: target is uncorrected instead of using root
+        result, _, stderr = self.run_correction(tree, {"8": 100}, {"1": 1000}, ["all"])
         self.assert_tree_values(result, {"1": 100.0, "8": 100.0})
         self.assertIn(
-            "1 target(s) were corrected with the root node genome size",
+            "1 target(s) without genome size (1) not corrected",
             stderr,
-            "missing root fallback warning",
+            "missing uncorrected target warning",
         )
 
-    def test_root_fallback_warning_counts_targets(self):
+    def test_uncorrected_warning_counts_targets(self):
         tree = [
             ("7", "1", "G", "genus"),
             ("8", "7", "S1", "species"),
@@ -260,12 +310,12 @@ class TestCorrectGenomeSize(unittest.TestCase):
         result, _, stderr = self.run_correction(
             tree, {"8": 100, "9": 100}, {"1": 1000}, ["all"]
         )
-        # both targets use root, so they are corrected equally
-        self.assert_tree_values(result, {"8": 100.0, "9": 100.0})
+        # both targets have no size, so they keep their raw counts
+        self.assert_tree_values(result, {"1": 200.0, "8": 100.0, "9": 100.0})
         self.assertIn(
-            "2 target(s) were corrected with the root node genome size",
+            "2 target(s) without genome size (1) not corrected",
             stderr,
-            "wrong number of targets in root fallback warning",
+            "wrong number of targets in uncorrected warning",
         )
 
     def test_ranks_abundance_limits_correction(self):
@@ -285,6 +335,38 @@ class TestCorrectGenomeSize(unittest.TestCase):
         result, _, _ = self.run_correction(tree, target_counts, genome_sizes, ["genus"])
         self.assert_tree_values(result, {"9": 100.0, "10": 100.0})
 
+    def test_ranks_abundance_uses_ancestor_for_target_size_one(self):
+        tree, target_counts, genome_sizes = self.proxy_example(strain_size=1)
+        result, _, stderr = self.run_correction(
+            tree, target_counts, genome_sizes, ["species"]
+        )
+        # T (strain) is not ranked, so S1 size (10) is used
+        self.assert_tree_values(result, {"9": 133.3333, "10": 66.6667})
+        self.assertEqual(stderr, "", "unexpected warning when an ancestor size is used")
+
+    def test_ranks_abundance_skips_invalid_ancestor(self):
+        tree = [
+            ("7", "1", "G", "genus"),
+            ("8", "7", "S", "species"),
+            ("9", "8", "A", "assembly"),
+            ("11", "1", "G2", "genus"),
+            ("12", "11", "S2", "species"),
+        ]
+        genome_sizes = {"1": 1000, "7": 50, "8": 1, "9": 1, "11": 25, "12": 20}
+        result, _, stderr = self.run_correction(
+            tree, {"9": 100, "12": 100}, genome_sizes, ["species", "genus"]
+        )
+        # A's species size is 1, so the search continues to its genus size (50)
+        # ratio: 100/50 + 100/20 = 7
+        self.assert_tree_values(
+            result,
+            {
+                "9": 57.1429,  # A: 200 * 2 / 7
+                "12": 142.8571,  # S2: 200 * 5 / 7
+            },
+        )
+        self.assertEqual(stderr, "", "unexpected warning when an ancestor size is used")
+
     def test_ranks_abundance_all_overrides_other_ranks(self):
         tree, target_counts, genome_sizes = self.proxy_example(strain_size=5)
         result, _, _ = self.run_correction(
@@ -293,7 +375,7 @@ class TestCorrectGenomeSize(unittest.TestCase):
         # "all" disables the rank filter, so T uses its own size (5)
         self.assert_tree_values(result, {"9": 160.0, "10": 40.0})
 
-    def test_root_fallback_warning_is_quiet(self):
+    def test_uncorrected_warning_is_quiet(self):
         tree = [
             ("7", "1", "G", "genus"),
             ("8", "7", "S", "species"),
@@ -303,6 +385,19 @@ class TestCorrectGenomeSize(unittest.TestCase):
         )
         self.assert_tree_values(result, {"8": 100.0})
         self.assertEqual(stderr, "", "warning should be suppressed with quiet")
+
+    def test_root_fallback_warning_is_quiet(self):
+        tree = [
+            ("7", "1", "G", "genus"),
+            ("8", "7", "S1", "species"),
+            ("10", "7", "S2", "species"),
+        ]
+        result, _, stderr = self.run_correction(
+            tree, {"7": 100}, {"1": 1000}, ["species"], quiet=True
+        )
+        # G has no species ancestor, so it falls back to the root size
+        self.assert_tree_values(result, {"7": 100.0})
+        self.assertEqual(stderr, "", "root fallback warning should be quiet")
 
     def test_ranks_abundance_higher_rank_target_uses_root(self):
         # With --ranks-abundance species, a direct genus target (7)
@@ -327,6 +422,25 @@ class TestCorrectGenomeSize(unittest.TestCase):
             },
         )
         self.assertIn("1 target(s) were corrected", stderr)
+
+    def test_ranks_abundance_no_ancestor_and_invalid_root_is_uncorrected(self):
+        tree = [
+            ("7", "1", "G", "genus"),
+            ("8", "7", "S1", "species"),
+            ("9", "8", "T", "strain"),
+            ("10", "7", "S2", "species"),
+        ]
+        genome_sizes = {"1": 1, "7": 50, "8": 10, "10": 20}
+        result, _, stderr = self.run_correction(
+            tree, {"7": 100}, genome_sizes, ["species"]
+        )
+        # G has no species ancestor and the root size is 1: keep raw counts
+        self.assert_tree_values(result, {"1": 100.0, "7": 100.0})
+        self.assertIn(
+            "1 target(s) without genome size (1) not corrected",
+            stderr,
+            "missing uncorrected target warning",
+        )
 
     def test_all_sizes_unknown_keeps_counts_unchanged(self):
         tree = [

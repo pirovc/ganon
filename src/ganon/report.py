@@ -641,26 +641,32 @@ def redistribute_shared_reads(merged_rep, tax):
 
 def correct_genome_size(target_counts, genome_sizes, tax, ranks_abundance, quiet):
     """
-    Correct read counts with genome sizes, normalizing by total counts.
-    Normalization will change for each report since relative abundance is compositional.
+    Correct read counts with valid genome sizes, normalizing by total counts.
+    Targets with genome size == 1 will not be corrected and reported as normal abundance.
+    Normalization values changes for different report since relative abundance is compositional.
+    Optionally, abundances can be restricted by specific ranks.
     Returns not-rounded counts scaled to total_counts (float).
     """
-    total_ratio = 0
-    total_count = 0
+
     root_gs_cnt = 0
-    ranks_abundance_set = set(ranks_abundance) if "all" not in ranks_abundance else None
-
+    ranks_abundance_set = (
+        set(ranks_abundance) if "all" not in ranks_abundance else set()
+    )
     target_gs = {}
+    uncorrected = set()
 
-    for target, count in target_counts.items():
-        # Get size of target or closest parent with valid genome size (>1)
-        # limiting search by ranks_abundance if provided
+    for target in target_counts:
+        # If genome size of target is 1 and ranks_abundance not necessary or valid for this rank
+        if (
+            not ranks_abundance_set or tax.rank(target) in ranks_abundance_set
+        ) and genome_sizes.get(target, 1) <= 1:
+            uncorrected.add(target)
+            continue
+
+        # Closest ancestor with a valid size among allowed ranks
+        # Loop in the lineage to make sure to retrieve ranks in the correct order
         for node in reversed(tax.lineage(target)):
-            # Keep only ranks in ranks_abundance in the correct hierchical order if provided
-            if (
-                ranks_abundance_set is not None
-                and tax.rank(node) not in ranks_abundance_set
-            ):
+            if ranks_abundance_set and tax.rank(node) not in ranks_abundance_set:
                 continue
             gs = genome_sizes.get(node, 1)
             if gs > 1:
@@ -669,27 +675,42 @@ def correct_genome_size(target_counts, genome_sizes, tax, ranks_abundance, quiet
                     root_gs_cnt += 1
                 break
 
-        # If no genome size assigned, default to root
+        # No valid allowed ancestor: root fallback, or uncorrected if root is 1
         if target not in target_gs:
-            target_gs[target] = genome_sizes[tax.root_node]
-            root_gs_cnt += 1
+            gs = genome_sizes.get(tax.root_node, 1)
+            if gs > 1:
+                target_gs[target] = gs
+                root_gs_cnt += 1
+            else:
+                uncorrected.add(target)
 
-        # Calculate ratios for normalization
-        total_ratio += count / target_gs[target]
-        total_count += count
-
-    if root_gs_cnt:
+    if uncorrected:
         print_log(
-            f" - WARNING: {root_gs_cnt} target(s) were corrected with the root node genome size",
+            f" - WARNING: {len(uncorrected)} target(s) without genome size (1) not corrected and reported as sequence abundance",
             quiet=quiet,
         )
 
-    corr_counts = {}
-    # Correct count by genome size and normalize by pre calculate total and ratio
-    for target, count in target_counts.items():
-        corr_counts[target] = total_count * ((count / target_gs[target]) / total_ratio)
+    if root_gs_cnt:
+        print_log(
+            f" - WARNING: {root_gs_cnt} target(s) were corrected with the root node genome size ({genome_sizes.get(tax.root_node, 1)})",
+            quiet=quiet,
+        )
 
-    # Generate cumulative tree based on corrected counts
+    # normalized only over corrected targets
+    corrected_total_count = sum(target_counts[t] for t in target_gs)
+    corrected_total_ratio = sum(target_counts[t] / target_gs[t] for t in target_gs)
+    corr_counts = {}
+    for target, gs in target_gs.items():
+        corr_counts[target] = (
+            corrected_total_count
+            * ((target_counts[target] / gs) / corrected_total_ratio)
+            if corrected_total_ratio
+            else target_counts[target]
+        )
+    # Add uncorrected targets as their original value
+    for target in uncorrected:
+        corr_counts[target] = target_counts[target]
+
     return cummulative_sum_tree(corr_counts, tax)
 
 
