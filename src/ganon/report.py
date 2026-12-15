@@ -641,9 +641,10 @@ def redistribute_shared_reads(merged_rep, tax):
 
 def correct_genome_size(target_counts, genome_sizes, tax, ranks_abundance, quiet):
     """
-    Correct read counts with genome sizes, normalizing by total counts.
+    Correct read counts with valid genome sizes, normalizing by total counts.
+    Targets with genome size == 1 will not be corrected and reported as normal abundance.
     Normalization values changes for different report since relative abundance is compositional.
-    Targets with genome_size == 1 will not be corrected.
+    Optionally, abundances can be restricted by specific ranks.
     Returns not-rounded counts scaled to total_counts (float).
     """
 
@@ -655,7 +656,7 @@ def correct_genome_size(target_counts, genome_sizes, tax, ranks_abundance, quiet
     uncorrected = set()
 
     for target in target_counts:
-        # If genome size of target is 1
+        # If genome size of target is 1 and ranks_abundance not necessary or valid for this rank
         if (
             not ranks_abundance_set or tax.rank(target) in ranks_abundance_set
         ) and genome_sizes.get(target, 1) <= 1:
@@ -663,6 +664,7 @@ def correct_genome_size(target_counts, genome_sizes, tax, ranks_abundance, quiet
             continue
 
         # Closest ancestor with a valid size among allowed ranks
+        # Loop in the lineage to make sure to retrieve ranks in the correct order
         for node in reversed(tax.lineage(target)):
             if ranks_abundance_set and tax.rank(node) not in ranks_abundance_set:
                 continue
@@ -697,7 +699,6 @@ def correct_genome_size(target_counts, genome_sizes, tax, ranks_abundance, quiet
     # normalized only over corrected targets
     corrected_total_count = sum(target_counts[t] for t in target_gs)
     corrected_total_ratio = sum(target_counts[t] / target_gs[t] for t in target_gs)
-
     corr_counts = {}
     for target, gs in target_gs.items():
         corr_counts[target] = (
@@ -706,6 +707,7 @@ def correct_genome_size(target_counts, genome_sizes, tax, ranks_abundance, quiet
             if corrected_total_ratio
             else target_counts[target]
         )
+    # Add uncorrected targets as their original value
     for target in uncorrected:
         corr_counts[target] = target_counts[target]
 
