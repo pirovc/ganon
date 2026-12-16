@@ -192,6 +192,13 @@ def parse_tre_rank(tre_file, selected_rank):
 
 def filter_reports(reports, cfg, root_node):
     filtered_total_taxa = set()
+    txids_to_keep, txids_to_skip = set(), set()
+    for t in cfg.taxids:
+        if t.startswith("^"):
+            txids_to_skip.add(t[1:])
+        else:
+            txids_to_keep.add(t)
+
     for file, rep in reports.items():
         for taxid in list(rep["count"]):
             count = rep["count"][taxid]
@@ -208,9 +215,16 @@ def filter_reports(reports, cfg, root_node):
                 elif cfg.max_count < 1 and (count / rep["total"]) > cfg.max_count:
                     filtered = True
 
-            if cfg.taxids and not any(t in cfg.taxids for t in rep["lineage"][taxid]):
+            if txids_to_keep and not any(
+                t in txids_to_keep for t in rep["lineage"][taxid]
+            ):
                 filtered = True
-            elif cfg.names and rep["name"][taxid] not in cfg.names:
+            elif txids_to_skip and any(
+                t in txids_to_skip for t in rep["lineage"][taxid]
+            ):
+                filtered = True
+
+            if cfg.names and rep["name"][taxid] not in cfg.names:
                 filtered = True
             elif cfg.names_with and not any(
                 n in rep["name"][taxid] for n in cfg.names_with

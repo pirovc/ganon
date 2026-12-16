@@ -621,7 +621,7 @@ def filter_report(
     }
     filter_counts_msg["taxids"] = {
         "count": 0,
-        "msg": "entries ignored not in --taxids [" + ",".join(cfg.taxids) + "]",
+        "msg": "entries ignored with --taxids [" + ",".join(cfg.taxids) + "]",
     }
     filter_counts_msg["names"] = {
         "count": 0,
@@ -649,6 +649,13 @@ def filter_report(
             top = ceil(cfg.top_percentile * len(perc_list))
             if top < len(perc_list):
                 rank_cutoff_percentile[rank] = perc_list[top]
+
+    txids_to_keep, txids_to_skip = set(), set()
+    for t in cfg.taxids:
+        if t.startswith("^"):
+            txids_to_skip.add(t[1:])
+        else:
+            txids_to_keep.add(t)
 
     for node, cum_count in tree_cum_counts.items():
         rank = tax.rank(node)
@@ -692,9 +699,15 @@ def filter_report(
                 filter_counts_msg["max_count"]["count"] += 1
                 continue
 
-        if cfg.taxids and not any(t in cfg.taxids for t in tax.lineage(node)):
-            filter_counts_msg["taxids"]["count"] += 1
-            continue
+        if txids_to_keep or txids_to_skip:
+            lin = tax.lineage(node)
+            if txids_to_keep and not any(t in txids_to_keep for t in lin):
+                filter_counts_msg["taxids"]["count"] += 1
+                continue
+
+            if txids_to_skip and any(t in txids_to_skip for t in lin):
+                filter_counts_msg["taxids"]["count"] += 1
+                continue
 
         if cfg.names and tax.name(node) not in cfg.names:
             filter_counts_msg["names"]["count"] += 1

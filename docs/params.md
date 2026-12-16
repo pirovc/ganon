@@ -441,7 +441,8 @@ filter arguments:
                         specific number] (default: 0)
   --names [ ...]        Show only entries matching exact names of the provided list (default: [])
   --names-with [ ...]   Show entries containing full or partial names of the provided list (default: [])
-  --taxids [ ...]       One or more taxids to report (including children taxa) (default: [])
+  --taxids [ ...]       One or more taxids to report (including children taxa). Negation is possible with the '^'
+                        prefix. (default: [])
 ```
 
 </details>
@@ -496,7 +497,8 @@ filter arguments:
                         specific number] (default: 0)
   --names [ ...]        Show only entries matching exact names of the provided list (default: [])
   --names-with [ ...]   Show entries containing full or partial names of the provided list (default: [])
-  --taxids [ ...]       One or more taxids to report (including children taxa) (default: [])
+  --taxids [ ...]       One or more taxids to report (including children taxa). Negation is possible with the '^'
+                        prefix. (default: [])
 ```
 
 </details>

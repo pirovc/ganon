@@ -1168,7 +1168,7 @@ class Config:
             nargs="*",
             metavar="",
             default=[],
-            help="One or more taxids to report (including children taxa)",
+            help="One or more taxids to report (including children taxa). Negation is possible with the '^' prefix.",
         )
 
         formatter_class = lambda prog: argparse.ArgumentDefaultsHelpFormatter(  # noqa: E731
