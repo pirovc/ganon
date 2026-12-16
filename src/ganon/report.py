@@ -99,7 +99,7 @@ def report(cfg):
             print_report(cfg, report_lines, tre_output_file)
 
             if rank_stats:
-                print_stats(rank_stats, total)
+                print_stats(rank_stats, total, cfg.quiet)
 
             print_log(
                 " - "
@@ -712,7 +712,8 @@ def filter_report(
                 " - "
                 + str(filter_counts_msg[f]["count"])
                 + " "
-                + filter_counts_msg[f]["msg"]
+                + filter_counts_msg[f]["msg"],
+                quiet=cfg.quiet,
             )
 
     return filtered_cum_counts
@@ -827,21 +828,25 @@ def print_report(cfg, report_lines, tre_output_file):
                 )
 
 
-def print_stats(rank_stats, total):
+def print_stats(rank_stats, total, quiet):
     # Print stats
     offset_len = 3
     max_width_rank = max([len(r) for r in rank_stats])
     max_width_n = 10
     for i, (rank, stats) in enumerate(rank_stats.items()):
         if i == 0:
-            print_log(" " * offset_len, end="")
-            print_log(" " * max_width_rank, end=" ")
+            print_log(" " * offset_len, end="", quiet=quiet)
+            print_log(" " * max_width_rank, end=" ", quiet=quiet)
             for s in stats:
-                print_log("{0: <{width}}".format(s, width=max_width_n), end=" ")
-            print_log("")
+                print_log(
+                    "{0: <{width}}".format(s, width=max_width_n), end=" ", quiet=quiet
+                )
+            print_log("", quiet=quiet)
 
-        print_log(" " * offset_len, end="")
-        print_log("{0: <{width}}".format(rank, width=max_width_rank), end=" ")
+        print_log(" " * offset_len, end="", quiet=quiet)
+        print_log(
+            "{0: <{width}}".format(rank, width=max_width_rank), end=" ", quiet=quiet
+        )
 
         for v in stats.values():
             print_log(
@@ -849,5 +854,6 @@ def print_stats(rank_stats, total):
                     "%.4g%%" % ((v / total) * 100), width=max_width_n
                 ),
                 end=" ",
+                quiet=quiet,
             )
-        print_log("")
+        print_log("", quiet=quiet)
