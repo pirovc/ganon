@@ -42,10 +42,12 @@ def report(cfg):
         reports, counts = parse_rep(rep_file, cfg.normalize)
 
         # Check if there are orphan nodes and add to tax
-        tax, orphan_nodes = check_orphan_nodes(reports, tax, cfg.no_orphan, cfg.quiet)
+        rep_tax, orphan_nodes = check_orphan_nodes(
+            reports, tax, cfg.no_orphan, cfg.quiet
+        )
 
         # Pre-build lineages for performance
-        tax.build_lineages()
+        rep_tax.build_lineages()
 
         # If skipping/keeping hierarchies, remove skipped assignments from reports
         if cfg.skip_hierarchy or cfg.keep_hierarchy:
@@ -64,23 +66,16 @@ def report(cfg):
             split_reports[""] = (merge_reports(reports), tre_output_file)
 
         for h, (report, tre_output_file) in split_reports.items():
-            if counts[h if h else "total"]["matches"] == 0 or (
-                (counts[h if h else "total"]["reads"] + counts["total"]["unclassified"])
-                == 0
-            ):
-                print_log(
-                    f"WARNING: no valid assignments to report, creating empty file [{tre_output_file}]"
-                )
-                pathlib.Path(tre_output_file).touch()
+            if not check_valid_counts(cfg, h, counts, tre_output_file):
                 continue
 
             total, tree_cum_counts, tree_cum_perc = build_report_tree(
-                cfg, report, counts, tax, genome_sizes
+                cfg, report, counts, rep_tax, genome_sizes
             )
 
             tree_cum_counts = filter_report(
                 cfg,
-                tax,
+                rep_tax,
                 tree_cum_counts,
                 tree_cum_perc,
                 fixed_ranks,
@@ -92,7 +87,7 @@ def report(cfg):
                 cfg,
                 report,
                 total,
-                tax,
+                rep_tax,
                 tree_cum_counts,
                 tree_cum_perc,
                 counts,
@@ -103,7 +98,8 @@ def report(cfg):
 
             print_report(cfg, report_lines, tre_output_file)
 
-            print_stats(rank_stats, total)
+            if rank_stats:
+                print_stats(rank_stats, total)
 
             print_log(
                 " - "
@@ -117,6 +113,26 @@ def report(cfg):
 
         print_log("", cfg.quiet)
 
+    return True
+
+
+def check_valid_counts(cfg, h, counts, tre_output_file):
+    if (
+        cfg.report_type == "matches" and counts[h if h else "total"]["matches"] == 0
+    ) or (
+        cfg.report_type != "matches"
+        and counts[h if h else "total"]["reads"] + counts["total"]["unclassified"] == 0
+    ):
+        print_log(
+            f"WARNING: no valid assignments to report, creating empty report [{tre_output_file}]",
+            cfg.quiet,
+        )
+        # Delete file if exists and creates an empty one
+        tre_path = pathlib.Path(tre_output_file)
+        if tre_path.is_file():
+            tre_path.unlink()
+        tre_path.touch()
+        return False
     return True
 
 
@@ -816,7 +832,6 @@ def print_stats(rank_stats, total):
     offset_len = 3
     max_width_rank = max([len(r) for r in rank_stats])
     max_width_n = 10
-    max_width_rank = max_width_n if not max_width_rank else max_width_rank
     for i, (rank, stats) in enumerate(rank_stats.items()):
         if i == 0:
             print_log(" " * offset_len, end="")

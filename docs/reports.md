@@ -21,14 +21,12 @@ Details on unique, shared and children values can be found [here](outputfiles.md
 
 ## Report types (--report-type)
 
-Several reports are available with `--report-type`: `reads`, `abundance`, `dist`, `dist+abundance`, `matches`:
+Several reports are available with `--report-type`: `reads`, `abundance`, `matches`:
 
 - `reads` reports **sequence abundances** which are the basic proportion of reads classified in the sample.
 - `abundance` will convert sequence abundance into **taxonomic abundances** by correcting by genome size. Genome size is estimated based on [NCBI or GTDB auxiliary files](custom_databases.md#genome-sizes-genome-size-genome-size-files)
     - To consider only genome sizes of specific ranks, use `--ranks-abundance`.
     - Targets without a valid genome size (set to `1` using `--genome-size skip` on build) will not be corrected and reported as sequence abundances.
-- `dist` will re-distribute read counts among leaf nodes. The re-distribution is proportional to the number of unique matches of leaf nodes available in the ganon database. This is a simpler version of the EM algorithm, with just one iteration. The full EM algorithm (`ganon reassign`) is recommended over this option.
-- `dist+abundance` is the same of `dist` with correction by genome size.
 - `matches` will report the total number of matches classified, either unique or shared. *This option will output the total number of matches instead the total number of reads*
 
 !!! Note

@@ -263,7 +263,7 @@ optional arguments:
   <summary>ganon classify</summary>
 
 ```
-usage: ganon classify [-h] -d DB_PREFIX [DB_PREFIX ...] -o OUTPUT_PREFIX [-s [reads.fq[.gz] ...]]
+usage: ganon classify [-h] -d [DB_PREFIX ...] -o OUTPUT_PREFIX [-s [reads.fq[.gz] ...]]
                       [-p [reads.1.fq[.gz] reads.2.fq[.gz] ...]] [-a [file.tsv ...]] [-c [ ...]] [-e [ ...]] [-m ]
                       [--ranks [ ...]] [--min-count ] [--report-type ] [--skip-report] [--output-one] [--output-all]
                       [--output-unclassified] [--output-stats] [--output-single] [-t ] [--reassign-threads ] [-b]
@@ -273,7 +273,7 @@ options:
   -h, --help            show this help message and exit
 
 required arguments:
-  -d, --db-prefix DB_PREFIX [DB_PREFIX ...]
+  -d, --db-prefix [DB_PREFIX ...]
                         Database input prefix[es]
   -o, --output-prefix OUTPUT_PREFIX
                         Output prefix for base report (.rep) and tree-like report (.tre).
@@ -375,8 +375,8 @@ other arguments:
   <summary>ganon report</summary>
 
 ```
-usage: ganon report [-h] -i [ ...] [-e INPUT_EXTENSION] -d [ ...] [-o OUTPUT_PREFIX] [-f ] [-t ] [-r [ ...]] [-b [ ...]]
-                    [-s ] [-a] [-y] [-p [ ...]] [-k [ ...]] [-c ] [-n] [--verbose] [--quiet] [--min-count ]
+usage: ganon report [-h] -i [ ...] [-e INPUT_EXTENSION] -d  [ ...] [-o OUTPUT_PREFIX] [-f ] [-t ] [-r [ ...]]
+                    [-b [ ...]] [-s ] [-a] [-y] [-p [ ...]] [-k [ ...]] [-c ] [-n] [--verbose] [--quiet] [--min-count ]
                     [--max-count ] [--names [ ...]] [--names-with [ ...]] [--taxids [ ...]]
 
 options:
@@ -389,7 +389,7 @@ required arguments:
                         (default: rep)
 
 db/tax arguments:
-  -d, --db-prefix [ ...]
+  -d, --db-prefix  [ ...]
                         Database prefix(es) used for classification. Only '.tax' file(s) are required.
 
 output arguments:
@@ -401,9 +401,8 @@ output arguments:
                         better visualization. bioboxes is the the CAMI challenge profiling format (only
                         percentage/abundances are reported). (default: tsv)
   -t, --report-type     Type of report [abundance, reads, matches]. 'abundance' -> tax. abundance (correct by genome
-                        size), 'reads' -> sequence abundance, 'matches' -> report all unique and shared matches, 'dist'
-                        -> simple re-distribution of shared reads based on unique reads, 'dist+abundance' -> like dist
-                        corrected by genome size (default: abundance)
+                        size), 'reads' -> sequence abundance, 'matches' -> report all unique and shared matches.
+                        (default: abundance)
   -r, --ranks [ ...]    Ranks to report ['', 'all', custom list]. 'all' to report full lineage avaiable. custom list may
                         contain grouped ranks using comma to be reported at the same level, e.g. 'domain,realm' kingdom
                         phylum. empty for default ranks [domain phylum class order family genus species assembly].

@@ -575,7 +575,7 @@ class Config:
             "-d",
             "--db-prefix",
             type=str,
-            nargs="+",
+            nargs="*",
             required=True,
             help="Database input prefix[es]",
         )
@@ -864,7 +864,7 @@ class Config:
             "--db-prefix",
             type=str,
             required=True,
-            nargs="*",
+            nargs="+",
             metavar="",
             default=[],
             help="Database prefix(es) used for classification. Only '.tax' file(s) are required.",
@@ -897,7 +897,7 @@ class Config:
             default="abundance",
             help="Type of report ["
             + ", ".join(self.choices_report_type)
-            + "]. 'abundance' -> tax. abundance (correct by genome size), 'reads' -> sequence abundance, 'matches' -> report all unique and shared matches, 'dist' -> simple re-distribution of shared reads based on unique reads, 'dist+abundance' -> like dist corrected by genome size",
+            + "]. 'abundance' -> tax. abundance (correct by genome size), 'reads' -> sequence abundance, 'matches' -> report all unique and shared matches.",
             choices=self.choices_report_type,
         )
         report_group_output.add_argument(
