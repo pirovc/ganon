@@ -575,7 +575,7 @@ class Config:
             "-d",
             "--db-prefix",
             type=str,
-            nargs="*",
+            nargs="+",
             required=True,
             help="Database input prefix[es]",
         )

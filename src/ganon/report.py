@@ -53,17 +53,27 @@ def report(cfg):
                 reports, counts, cfg.skip_hierarchy, cfg.keep_hierarchy, cfg.quiet
             )
 
-        split_reports = []
+        split_reports = {}
         if cfg.split_hierarchy:
             for h in reports:
                 if h not in cfg.skip_hierarchy:
                     tre_output_file = tre_output_prefix + "." + h + ".tre"
-                    split_reports.append((reports[h], tre_output_file))
+                    split_reports[h] = (reports[h], tre_output_file)
         else:
             tre_output_file = tre_output_prefix + ".tre"
-            split_reports.append((merge_reports(reports), tre_output_file))
+            split_reports[""] = (merge_reports(reports), tre_output_file)
 
-        for report, tre_output_file in split_reports:
+        for h, (report, tre_output_file) in split_reports.items():
+            if counts[h if h else "total"]["matches"] == 0 or (
+                (counts[h if h else "total"]["reads"] + counts["total"]["unclassified"])
+                == 0
+            ):
+                print_log(
+                    f"WARNING: no valid assignments to report, creating empty file [{tre_output_file}]"
+                )
+                pathlib.Path(tre_output_file).touch()
+                continue
+
             total, tree_cum_counts, tree_cum_perc = build_report_tree(
                 cfg, report, counts, tax, genome_sizes
             )
@@ -243,21 +253,22 @@ def check_orphan_nodes(reports, tax, no_orphan, quiet):
             if tax.latest(node) == tax.undefined_node:
                 orphan_nodes.add(node)
 
-    if orphan_nodes and not no_orphan:
-        print_log(
-            " - WARNING: "
-            + str(len(orphan_nodes))
-            + " not found in the taxonomy -> a .tax file may be missing from --db-prefix."
-            + f"\n   Orphan nodes are reported with '{tax.undefined_rank}' rank with '{tax.root_name}' as a direct parent node. "
-            + f"\n   Too show them, use '{tax.undefined_rank}' in --ranks or set --ranks all. Too ommit them, use --no-orphan",
-            quiet,
-        )
-
+    if orphan_nodes:
         # Copy tax for this report and add orphan(s)
         new_tax = deepcopy(tax)
         for onode in orphan_nodes:
             new_tax.add(onode, new_tax.root_node)
         new_tax.check_consistency()
+
+        if not no_orphan:
+            print_log(
+                " - WARNING: "
+                + str(len(orphan_nodes))
+                + " not found in the taxonomy -> a .tax file may be missing from --db-prefix."
+                + f"\n   Orphan nodes are reported with '{tax.undefined_rank}' rank with '{tax.root_name}' as a direct parent node. "
+                + f"\n   Too show them, use '{tax.undefined_rank}' in --ranks or set --ranks all. Too ommit them, use --no-orphan",
+                quiet,
+            )
         return new_tax, orphan_nodes
 
     return tax, orphan_nodes
@@ -771,7 +782,6 @@ def remove_hierarchy(reports, counts, skip, keep, quiet):
 
 
 def print_report(cfg, report_lines, tre_output_file):
-
     with open(tre_output_file, "w") as tre_file:
         if cfg.output_format in ["bioboxes", "tsv", "csv"]:
             for line in report_lines:
@@ -782,7 +792,7 @@ def print_report(cfg, report_lines, tre_output_file):
                 )
         elif cfg.output_format == "text":
             # Check max width for each col
-            max_width = [0] * len(report_lines[0])
+            max_width = [0] * len(report_lines[0]) if report_lines else 10
             for row in report_lines:
                 for i, w in enumerate(max_width):
                     lin = len(row[i])
@@ -806,6 +816,7 @@ def print_stats(rank_stats, total):
     offset_len = 3
     max_width_rank = max([len(r) for r in rank_stats])
     max_width_n = 10
+    max_width_rank = max_width_n if not max_width_rank else max_width_rank
     for i, (rank, stats) in enumerate(rank_stats.items()):
         if i == 0:
             print_log(" " * offset_len, end="")

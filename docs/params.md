@@ -263,7 +263,7 @@ optional arguments:
   <summary>ganon classify</summary>
 
 ```
-usage: ganon classify [-h] -d [DB_PREFIX ...] -o OUTPUT_PREFIX [-s [reads.fq[.gz] ...]]
+usage: ganon classify [-h] -d DB_PREFIX [DB_PREFIX ...] -o OUTPUT_PREFIX [-s [reads.fq[.gz] ...]]
                       [-p [reads.1.fq[.gz] reads.2.fq[.gz] ...]] [-a [file.tsv ...]] [-c [ ...]] [-e [ ...]] [-m ]
                       [--ranks [ ...]] [--min-count ] [--report-type ] [--skip-report] [--output-one] [--output-all]
                       [--output-unclassified] [--output-stats] [--output-single] [-t ] [--reassign-threads ] [-b]
@@ -273,7 +273,7 @@ options:
   -h, --help            show this help message and exit
 
 required arguments:
-  -d, --db-prefix [DB_PREFIX ...]
+  -d, --db-prefix DB_PREFIX [DB_PREFIX ...]
                         Database input prefix[es]
   -o, --output-prefix OUTPUT_PREFIX
                         Output prefix for base report (.rep) and tree-like report (.tre).
