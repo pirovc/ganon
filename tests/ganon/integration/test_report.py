@@ -863,25 +863,6 @@ class TestReport(unittest.TestCase):
                 "were corrected with the root node genome size", log_file.read()
             )
 
-    def test_default_ranks_include_assembly(self):
-        """
-        Test if assembly is reported with default ranks
-        """
-        params = self.default_params.copy()
-        params["db_prefix"] = [self.results_dir + "base_build2"]
-        params["output_prefix"] = self.results_dir + "test_default_ranks_assembly"
-
-        cfg = Config("report", **params)
-        self.assertTrue(
-            run_ganon(cfg, params["output_prefix"]), "ganon report exited with an error"
-        )
-        res = report_sanity_check_and_parse(vars(cfg))
-        self.assertIsNotNone(res, "ganon report has inconsistent results")
-        self.assertTrue(
-            (res["tre_pd"]["rank"].str.strip() == "assembly").any(),
-            "assembly rank missing from default report",
-        )
-
 
 if __name__ == "__main__":
     unittest.main()

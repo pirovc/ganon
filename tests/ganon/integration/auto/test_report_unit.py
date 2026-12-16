@@ -1434,7 +1434,7 @@ class TestReport(ReportTestCase):
         self.assertTrue(lines[1].startswith("@SampleID:"))
         self.assertEqual(
             lines[2],
-            "@Ranks:domain|phylum|class|order|family|genus|species|assembly",
+            "@Ranks:domain|phylum|class|order|family|genus|species",
         )
         self.assertTrue(lines[3].startswith("@Taxonomy:"))
         self.assertEqual(lines[4], "@@TAXID\tRANK\tTAXPATH\tTAXPATHSN\tPERCENTAGE")

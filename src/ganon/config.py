@@ -66,7 +66,6 @@ class Config:
         "family",
         "genus",
         "species",
-        "assembly",
     ]
     choices_genome_size = ["auto", "standard", "assembly-custom", "skip"]
     choices_report_type = ["abundance", "reads", "matches"]
