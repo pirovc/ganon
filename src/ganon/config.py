@@ -66,10 +66,9 @@ class Config:
         "family",
         "genus",
         "species",
-        "assembly",
     ]
     choices_genome_size = ["auto", "standard", "assembly-custom", "skip"]
-    choices_report_type = ["abundance", "reads", "matches", "dist", "dist+abundance"]
+    choices_report_type = ["abundance", "reads", "matches"]
     choices_sort = ["rank", "lineage", "count", "unique"]
     choices_multiple_matches = ["em", "lca", "skip"]
     choices_report_output = ["text", "tsv", "csv", "bioboxes"]
@@ -863,46 +862,11 @@ class Config:
             "-d",
             "--db-prefix",
             type=str,
-            nargs="*",
+            required=True,
+            nargs="+",
             metavar="",
             default=[],
-            help="Database prefix(es) used for classification. Only '.tax' file(s) are required. If not provided, new taxonomy will be downloaded. Mutually exclusive with --taxonomy.",
-        )
-        report_group_dbtax.add_argument(
-            "-x",
-            "--taxonomy",
-            type=str,
-            metavar="",
-            default="ncbi",
-            help="Taxonomy database to use ["
-            + ", ".join(self.choices_taxonomy)
-            + "]. Mutually exclusive with --db-prefix.",
-            choices=self.choices_taxonomy,
-        )
-        report_group_dbtax.add_argument(
-            "-m",
-            "--taxonomy-files",
-            type=file_exists,
-            nargs="*",
-            metavar="",
-            help="Use local taxonomy files instead of downloading. For ncbi: taxdump.tar.gz OR nodes.dmp [names.dmp merged.dmp]. For gtdb: *taxonomy.tsv.gz",
-        )
-        report_group_dbtax.add_argument(
-            "--genome-size",
-            type=str,
-            default="auto",
-            metavar="",
-            help="Genome size estimation method. 'standard' estimate sizes based on standard taxa size definitions (files will be downloaded or provided with --genome-size-files). 'assembly-custom' use sizes from assemblies (if availble) or custom values from the --input-file. 'auto' uses a mix of both. 'skip' set all sizes to 1. See documentation for more details. ["
-            + ", ".join(self.choices_genome_size)
-            + "]",
-            choices=self.choices_genome_size,
-        )
-        report_group_dbtax.add_argument(
-            "--genome-size-files",
-            type=file_exists,
-            nargs="*",
-            metavar="",
-            help="Use local files for standard genome size estimation, otherwise files will be downloaded: ncbi -> 'https://ftp.ncbi.nlm.nih.gov/genomes/ASSEMBLY_REPORTS/species_genome_size.txt.gz', gtdb -> 'https://data.gtdb.ecogenomic.org/releases/latest/ar53_metadata.tsv.gz https://data.gtdb.ecogenomic.org/releases/latest/bac120_metadata.tsv.gz'",
+            help="Database prefix(es) used for classification. Only '.tax' file(s) are required.",
         )
 
         report_group_output = report_parser.add_argument_group("output arguments")
@@ -932,7 +896,7 @@ class Config:
             default="abundance",
             help="Type of report ["
             + ", ".join(self.choices_report_type)
-            + "]. 'abundance' -> tax. abundance (correct by genome size), 'reads' -> sequence abundance, 'matches' -> report all unique and shared matches, 'dist' -> simple re-distribution of shared reads based on unique reads, 'dist+abundance' -> like dist corrected by genome size",
+            + "]. 'abundance' -> tax. abundance (correct by genome size), 'reads' -> sequence abundance, 'matches' -> report all unique and shared matches.",
             choices=self.choices_report_type,
         )
         report_group_output.add_argument(
@@ -1203,7 +1167,7 @@ class Config:
             nargs="*",
             metavar="",
             default=[],
-            help="One or more taxids to report (including children taxa)",
+            help="One or more taxids to report (including children taxa). Negation is possible with the '^' prefix.",
         )
 
         formatter_class = lambda prog: argparse.ArgumentDefaultsHelpFormatter(  # noqa: E731
@@ -1553,10 +1517,6 @@ class Config:
                     if not check_file(file):
                         print_log("File not found: " + file)
                         return False
-
-            if self.db_prefix and self.taxonomy == "skip":
-                print_log("To skip taxonomy, omit --db-prefix and set --taxonomy skip")
-                return False
 
         elif self.which == "table":
             pass
