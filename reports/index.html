@@ -140,14 +140,20 @@ assembly 17.2%      11.65%     0%         28.85%
 </code></pre>
 <p>Details on unique, shared and children values can be found <a href="../outputfiles/#ganon-report">here</a>.</p>
 <h2 id="report-types-report-type">Report types (--report-type)<a class="headerlink" href="#report-types-report-type" title="Permanent link">:)</a></h2>
-<p>Several reports are available with <code>--report-type</code>: <code>reads</code>, <code>abundance</code>, <code>dist</code>, <code>dist+abundance</code>, <code>matches</code>:</p>
+<p>Several reports are available with <code>--report-type</code>: <code>reads</code>, <code>abundance</code>, <code>matches</code>:</p>
 <ul>
 <li><code>reads</code> reports <strong>sequence abundances</strong> which are the basic proportion of reads classified in the sample.</li>
-<li><code>abundance</code> will convert sequence abundance into <strong>taxonomic abundances</strong> by correcting by genome size. Genome size is estimated based on <a href="../custom_databases/#genome-sizes-genome-size-genome-size-files">NCBI or GTDB auxiliary files</a>. To consider only genome sizes of specific ranks, use <code>--ranks-abundance</code>.</li>
-<li><code>dist</code> will re-distribute read counts among leaf nodes. The re-distribution is proportional to the number of unique matches of leaf nodes available in the ganon database. This is a simpler version of the EM algorithm, with just one iteration. The full EM algorithm (<code>ganon reassign</code>) is recommended over this option.</li>
-<li><code>dist+abundance</code> is the same of <code>dist</code> with correction by genome size.</li>
+<li><code>abundance</code> will convert sequence abundance into <strong>taxonomic abundances</strong> by correcting by genome size. Genome size is estimated based on <a href="../custom_databases/#genome-sizes-genome-size-genome-size-files">NCBI or GTDB auxiliary files</a><ul>
+<li>To consider only genome sizes of specific ranks, use <code>--ranks-abundance</code>.</li>
+<li>Targets without a valid genome size (set to <code>1</code> using <code>--genome-size skip</code> on build) will not be corrected and reported as sequence abundances.</li>
+</ul>
+</li>
 <li><code>matches</code> will report the total number of matches classified, either unique or shared. <em>This option will output the total number of matches instead the total number of reads</em></li>
 </ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>For abundance estimation, when multiple databases are provided and there are overlaps between targets, the largest genome size will be used.</p>
+</div>
 <h2 id="filter-and-format">Filter and format<a class="headerlink" href="#filter-and-format" title="Permanent link">:)</a></h2>
 <p>Results can be filtered in several ways:</p>
 <ul>

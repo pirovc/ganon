@@ -193,10 +193,6 @@ k-mers: 12025/15235 k-mers matched/k-mers from classified sequences (78.9301%)
 <li>run <code>ganon reassign</code> + <code>ganon report</code> to generate the EM results and reports.</li>
 </ul>
 </div>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p><code>--multiple-matches lca</code> with <code>--report-type abundance</code> or <code>dist</code> will re-distribute read <strong>counts</strong> with multiple matches simply based on the distribution of unique matches among targets and it is not as precise as the EM re-assign algorithm.</p>
-</div>
 <h2 id="classifying-more-reads">Classifying more reads<a class="headerlink" href="#classifying-more-reads" title="Permanent link">:)</a></h2>
 <p>By default ganon will classify less reads in favour of sensitivity. To classify more reads, use less strict <code>--rel-cutoff</code> and <code>--rel-filter</code> values (e.g. <code>0.25</code> and <code>0</code>, respectively). More details <a href="#cutoff-and-filter-rel-cutoff-rel-filter">here</a>.</p>
 <h2 id="multiple-and-hierarchical-classification">Multiple and Hierarchical classification<a class="headerlink" href="#multiple-and-hierarchical-classification" title="Permanent link">:)</a></h2>
