@@ -8,33 +8,36 @@ HARD_CAP_ITER = 1000
 
 
 def parse_rep(rep_file_path):
-    hierarchies = set()
-    rep_file_totals = []
+    hierarchies_totals = {}
+    rep_totals_lines = []
     with rep_file_path.open("r") as rep:
         for line in rep:
             if not line.strip():
                 continue
-            if line[0] != "#":
-                hierarchies.add(line.split("\t")[0])
-            else:
-                rep_file_totals.append([line.rstrip()])
-    return sorted(hierarchies), rep_file_totals
+            if line[0] == "#":
+                rep_totals_lines.append([line.rstrip()])
+                continue
+            h, _, _, unique, shared = line.split("\t")[:5]
+            if h not in hierarchies_totals:
+                hierarchies_totals[h] = 0
+            hierarchies_totals[h] += int(unique) + int(shared)
+    return dict(sorted(hierarchies_totals.items())), rep_totals_lines
 
 
-def define_all_files(rep_file_prefix, hierarchies, quiet):
+def define_all_files(rep_file_prefix, hierarchies_totals, quiet):
     all_files = {}
-    for h in hierarchies:
+    for h in hierarchies_totals.keys():
         if check_file(rep_file_prefix + "." + h + ".all"):
             all_files[h] = rep_file_prefix + "." + h + ".all"
         elif check_file(rep_file_prefix + ".all"):
-            all_files = {}
-            all_files[""] = rep_file_prefix + ".all"
-            if len(hierarchies) > 1:
+            if len(hierarchies_totals) > 1:
                 print_log(
                     "Reassignment from concatenated single files using ganon classify --output-single and multiple hierarchies is not supported.",
                     quiet,
                 )
                 return None
+            all_files = {}
+            all_files[h] = rep_file_prefix + ".all"
             break
         else:
             print_log(
@@ -207,11 +210,10 @@ def generate_rep(rep_file_path, hierarchy, reassigned_matches, targets):
                 name = fields[6] if len(fields) >= 7 else ""
 
                 # Only print line of targets
-                h = hierarchy_name if hierarchy else ""
-                tid = targets.get((h, target))
+                tid = targets.get((hierarchy_name, target))
                 if (
                     tid is not None
-                    and (hierarchy == "" or hierarchy_name == hierarchy)
+                    and hierarchy_name == hierarchy
                     and tid in reassigned_matches
                 ):
                     rep_lines.append(
@@ -228,11 +230,11 @@ def generate_rep(rep_file_path, hierarchy, reassigned_matches, targets):
     return rep_lines
 
 
-def write_rep(output_prefix, new_rep_lines, rep_file_totals):
+def write_rep(output_prefix, new_rep_lines, rep_totals_lines):
     with open(output_prefix + ".rep", "w") as rep_out:
         for line in new_rep_lines:
             print(*line, sep="\t", file=rep_out)
-        for totals in rep_file_totals:
+        for totals in rep_totals_lines:
             print(*totals, sep="\t", file=rep_out)
 
 
@@ -254,13 +256,13 @@ def reassign(cfg):
         return False
 
     # Parse .rep file
-    hierarchies, rep_file_totals = parse_rep(rep_file_path)
-    if not hierarchies:
+    hierarchies_totals, rep_totals_lines = parse_rep(rep_file_path)
+    if not hierarchies_totals:
         print_log(f"No valid report entries to reassign [{cfg.input}]", cfg.quiet)
         return False
 
     # Define related .all file(s)
-    all_files = define_all_files(rep_file_prefix, hierarchies, cfg.quiet)
+    all_files = define_all_files(rep_file_prefix, hierarchies_totals, cfg.quiet)
     if all_files is None:
         return False
 
@@ -272,10 +274,17 @@ def reassign(cfg):
 
     new_rep_lines = []
     for hierarchy, all_file in all_files.items():
-        print_log(all_file + (" [" + hierarchy + "]" if hierarchy else ""), cfg.quiet)
+        print_log(all_file + " [" + hierarchy + "]", cfg.quiet)
 
         # Parse .all file
         read_matches, targets = parse_all_file(all_file, hierarchy)
+
+        if len(read_matches) != hierarchies_totals[hierarchy]:
+            print_log(
+                "ERROR: inconsistent number of reads between .rep and .all. Check your input files or if your reads have unique headers/identifiers (mandatory).",
+                quiet=cfg.quiet,
+            )
+            return False
 
         # Execute Expectation-Maximization algo
         reassigned_matches, top_matches = run_em(cfg, read_matches, targets)
@@ -299,7 +308,7 @@ def reassign(cfg):
             )
 
     if not cfg.skip_rep:
-        write_rep(output_prefix, new_rep_lines, rep_file_totals)
+        write_rep(output_prefix, new_rep_lines, rep_totals_lines)
         print_log("Output (.rep): " + output_prefix + ".rep", cfg.quiet)
 
     if cfg.remove_all:
