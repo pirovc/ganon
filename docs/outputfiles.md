@@ -111,7 +111,7 @@ with `--output-format bioboxes`
 
 ```
 @Version:0.10.0
-@SampleID:example.rep H1
+@SampleID:example.tre
 @Ranks:superkingdom|phylum|class|order|family|genus|species|assembly
 @Taxonomy:db.tax
 @@TAXID  RANK          TAXPATH   TAXPATHSN                 PERCENTAGE

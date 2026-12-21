@@ -282,7 +282,7 @@ def check_orphan_nodes(reports, tax, no_orphan, quiet):
                 + str(len(orphan_nodes))
                 + " not found in the taxonomy -> a .tax file may be missing from --db-prefix."
                 + f"\n   Orphan nodes are reported with '{tax.undefined_rank}' rank with '{tax.root_name}' as a direct parent node. "
-                + f"\n   Too show them, use '{tax.undefined_rank}' in --ranks or set --ranks all. Too ommit them, use --no-orphan",
+                + f"\n   To show them, use '{tax.undefined_rank}' in --ranks or set --ranks all. To ommit them, use --no-orphan",
                 quiet,
             )
         return new_tax, orphan_nodes

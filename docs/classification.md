@@ -70,9 +70,6 @@ The Expectation-Maximization can be performed independently with `ganon reassign
     - run `ganon classify` with `--multiple-matches lca --output-all` to generate LCA results and reports.
     - run `ganon reassign` + `ganon report` to generate the EM results and reports.
 
-!!! Warning
-    `--multiple-matches lca` with `--report-type abundance` or `dist` will re-distribute read **counts** with multiple matches simply based on the distribution of unique matches among targets and it is not as precise as the EM re-assign algorithm.
-
 ## Classifying more reads
 
 By default ganon will classify less reads in favour of sensitivity. To classify more reads, use less strict `--rel-cutoff` and `--rel-filter` values (e.g. `0.25` and `0`, respectively). More details [here](#cutoff-and-filter-rel-cutoff-rel-filter).

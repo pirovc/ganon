@@ -132,7 +132,6 @@ DEFAULT_RANKS = [
     "family",
     "genus",
     "species",
-    "assembly",
 ]
 
 
@@ -682,7 +681,7 @@ class TestGenerateReportLines(ReportTestCase):
         self.assertEqual(lines[0], ["@Version:0.10.0"])
         self.assertEqual(lines[1], ["@SampleID:/tmp/out.tre"])
         self.assertEqual(
-            lines[2], ["@Ranks:domain|phylum|class|order|family|genus|species|assembly"]
+            lines[2], ["@Ranks:domain|phylum|class|order|family|genus|species"]
         )
         self.assertEqual(lines[3], ["@Taxonomy:" + str(self.tax)])
         self.assertEqual(lines[4], ["@@TAXID\tRANK\tTAXPATH\tTAXPATHSN\tPERCENTAGE"])
@@ -852,6 +851,24 @@ class TestFilterReport(ReportTestCase):
     def test_taxids_filter(self):
         self.assertEqual(
             set(self.filtered(taxids=["9"])), {"1", "9", "10", "11", "12", "13", "14"}
+        )
+
+    def test_taxids_negation_filter(self):
+        # Skip the whole Proteobacteria branch.
+        self.assertEqual(
+            set(self.filtered(taxids=["^9"])),
+            {"1", "2", "3", "4", "5", "6", "7", "8"},
+        )
+
+    def test_taxids_negation_keeps_root(self):
+        # Root is always reported, even when its lineage is negated.
+        self.assertEqual(set(self.filtered(taxids=["^1"])), {"1"})
+
+    def test_taxids_positive_and_negated_are_combined(self):
+        # Keep Proteobacteria, but skip Escherichia coli below it.
+        self.assertEqual(
+            set(self.filtered(taxids=["9", "^14"])),
+            {"1", "9", "10", "11", "12", "13"},
         )
 
     def test_min_count_absolute(self):
@@ -1284,6 +1301,16 @@ class TestReport(ReportTestCase):
             self.tre_ranks(), ["unclassified", "root", "species", "species"]
         )
         self.assertEqual(self.tre_targets(), ["-", "1", "8", "14"])
+
+    def test_taxids_negation(self):
+        # Skip the Proteobacteria branch (9) but keep the Firmicutes one (3).
+        result, _ = self.run_report(self.make_cfg(ranks=["all"], taxids=["^9"]))
+
+        self.assertTrue(result)
+        targets = set(self.tre_targets())
+        self.assertIn("8", targets)
+        self.assertIn("2", targets)
+        self.assertFalse(targets & {"9", "10", "11", "12", "13", "14"})
 
     def test_grouped_ranks(self):
         tax = self.write("grouped.tax", GROUPED_TAX_TEXT)
