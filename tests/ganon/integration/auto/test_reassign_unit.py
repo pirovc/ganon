@@ -109,7 +109,9 @@ class TestParseRep(ReassignTestCase):
             "2\tC\t1\t1\t0\tS\tSpecies C\n",
         )
         hierarchies, totals = parse_rep(rep)
-        self.assertEqual(hierarchies, ["1", "2"], "hierarchies not sorted/unique")
+        self.assertEqual(
+            list(hierarchies.keys()), ["1", "2"], "hierarchies not sorted/unique"
+        )
         self.assertEqual(totals, [], "unexpected totals")
 
     def test_total_lines_are_kept_in_order(self):
@@ -119,7 +121,7 @@ class TestParseRep(ReassignTestCase):
             "#total_classified\t10\n#total_unclassified\t2\n",
         )
         hierarchies, totals = parse_rep(rep)
-        self.assertEqual(hierarchies, [], "unexpected hierarchies")
+        self.assertEqual(hierarchies, {}, "unexpected hierarchies")
         self.assertEqual(
             totals,
             [["#total_classified\t10"], ["#total_unclassified\t2"]],
@@ -133,7 +135,9 @@ class TestParseRep(ReassignTestCase):
             "\n1\tA\t1\t1\t0\tS\tSpecies A\n\n#total_classified\t1\n\n",
         )
         hierarchies, totals = parse_rep(rep)
-        self.assertEqual(hierarchies, ["1"], "blank lines produced wrong hierarchies")
+        self.assertEqual(
+            list(hierarchies.keys()), ["1"], "blank lines produced wrong hierarchies"
+        )
         self.assertEqual(
             totals, [["#total_classified\t1"]], "blank lines produced wrong totals"
         )
@@ -144,7 +148,7 @@ class TestDefineAllFiles(ReassignTestCase):
         """One .all per hierarchy is detected"""
         self.write("sample.1.all", "r1\tA\t10\n")
         self.write("sample.2.all", "r1\tB\t10\n")
-        all_files = define_all_files(str(self.dir / "sample"), ["1", "2"], True)
+        all_files = define_all_files(str(self.dir / "sample"), {"1": 1, "2": 2}, True)
         self.assertEqual(
             all_files,
             {
@@ -157,40 +161,40 @@ class TestDefineAllFiles(ReassignTestCase):
     def test_single_all_file_for_one_hierarchy(self):
         """A concatenated .all is used when a single hierarchy is present"""
         self.write("sample.all", "r1\tA\t10\n")
-        all_files = define_all_files(str(self.dir / "sample"), ["1"], True)
+        all_files = define_all_files(str(self.dir / "sample"), {"1": 1}, True)
         self.assertEqual(
             all_files,
-            {"": str(self.dir / "sample.all")},
+            {"1": str(self.dir / "sample.all")},
             "single .all file not detected",
         )
 
     def test_single_all_file_with_multiple_hierarchies_is_unsupported(self):
         """A concatenated .all cannot be split between several hierarchies"""
         self.write("sample.all", "r1\tA\t10\n")
-        all_files = define_all_files(str(self.dir / "sample"), ["1", "2"], True)
+        all_files = define_all_files(str(self.dir / "sample"), {"1": 1, "2": 2}, True)
         self.assertIsNone(all_files, "concatenated .all should be rejected")
 
     def test_missing_all_file(self):
         """No .all file at all is reported as an error"""
-        all_files = define_all_files(str(self.dir / "sample"), ["1"], True)
+        all_files = define_all_files(str(self.dir / "sample"), {"1": 1}, True)
         self.assertIsNone(all_files, "missing .all not detected")
 
     def test_partial_per_hierarchy_all_files(self):
         """A missing .all for one of the hierarchies is reported as an error"""
         self.write("sample.1.all", "r1\tA\t10\n")
-        all_files = define_all_files(str(self.dir / "sample"), ["1", "2"], True)
+        all_files = define_all_files(str(self.dir / "sample"), {"1": 1, "2": 2}, True)
         self.assertIsNone(all_files, "missing hierarchy .all not detected")
 
     def test_quiet_suppresses_messages(self):
         """--quiet suppresses the missing file message"""
         stderr = io.StringIO()
         with redirect_stderr(stderr):
-            define_all_files(str(self.dir / "sample"), ["1"], True)
+            define_all_files(str(self.dir / "sample"), {"1": 1}, True)
         self.assertEqual(stderr.getvalue(), "", "message printed in quiet mode")
 
         stderr = io.StringIO()
         with redirect_stderr(stderr):
-            define_all_files(str(self.dir / "sample"), ["1"], False)
+            define_all_files(str(self.dir / "sample"), {"1": 1}, False)
         self.assertIn("Could not find matching file", stderr.getvalue())
 
 
