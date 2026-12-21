@@ -7,7 +7,7 @@ usage: ganon [-h] [-v]
 - - - - - - - - - -
    _  _  _  _  _   
   (_|(_|| |(_)| |  
-   _|   v. 2.5.0
+   _|   v. 2.6.1
 - - - - - - - - - -
 
 positional arguments:
@@ -302,11 +302,11 @@ post-processing/report arguments:
                         algorithm can be executed later with 'ganon reassign' using the .all file (--output-all).
                         (default: em)
   --ranks [ ...]        Ranks to report taxonomic abundances (.tre). empty will report default ranks [domain phylum
-                        class order family genus species assembly]. (default: [])
+                        class order family genus species]. (default: [])
   --min-count           Minimum percentage/counts to report an taxa (.tre) [use values between 0-1 for percentage, >1
                         for counts] (default: 5e-05)
-  --report-type         Type of report (.tre) [abundance, reads, matches, dist, dist+abundance]. More info in 'ganon
-                        report'. (default: abundance)
+  --report-type         Type of report (.tre) [abundance, reads, matches]. More info in 'ganon report'. (default:
+                        abundance)
   --skip-report         Disable tree-like report (.tre) at the end of classification. Can be done later with 'ganon
                         report'. (default: False)
 
@@ -375,10 +375,9 @@ other arguments:
   <summary>ganon report</summary>
 
 ```
-usage: ganon report [-h] -i [ ...] [-e INPUT_EXTENSION] [-d [ ...]] [-x ] [-m [ ...]] [--genome-size ]
-                    [--genome-size-files [ ...]] [-o OUTPUT_PREFIX] [-f ] [-t ] [-r [ ...]] [-b [ ...]] [-s ] [-a] [-y]
-                    [-p [ ...]] [-k [ ...]] [-c ] [-n] [--verbose] [--quiet] [--min-count ] [--max-count ]
-                    [--names [ ...]] [--names-with [ ...]] [--taxids [ ...]]
+usage: ganon report [-h] -i [ ...] [-e INPUT_EXTENSION] -d  [ ...] [-o OUTPUT_PREFIX] [-f ] [-t ] [-r [ ...]]
+                    [-b [ ...]] [-s ] [-a] [-y] [-p [ ...]] [-k [ ...]] [-c ] [-n] [--verbose] [--quiet] [--min-count ]
+                    [--max-count ] [--names [ ...]] [--names-with [ ...]] [--taxids [ ...]]
 
 options:
   -h, --help            show this help message and exit
@@ -390,24 +389,8 @@ required arguments:
                         (default: rep)
 
 db/tax arguments:
-  -d, --db-prefix [ ...]
-                        Database prefix(es) used for classification. Only '.tax' file(s) are required. If not provided,
-                        new taxonomy will be downloaded. Mutually exclusive with --taxonomy. (default: [])
-  -x, --taxonomy        Taxonomy database to use [ncbi, gtdb, skip]. Mutually exclusive with --db-prefix. (default:
-                        ncbi)
-  -m, --taxonomy-files [ ...]
-                        Use local taxonomy files instead of downloading. For ncbi: taxdump.tar.gz OR nodes.dmp
-                        [names.dmp merged.dmp]. For gtdb: *taxonomy.tsv.gz (default: None)
-  --genome-size         Genome size estimation method. 'standard' estimate sizes based on standard taxa size definitions
-                        (files will be downloaded or provided with --genome-size-files). 'assembly-custom' use sizes
-                        from assemblies (if availble) or custom values from the --input-file. 'auto' uses a mix of both.
-                        'skip' set all sizes to 1. See documentation for more details. [auto, standard, assembly-custom,
-                        skip] (default: auto)
-  --genome-size-files [ ...]
-                        Use local files for standard genome size estimation, otherwise files will be downloaded: ncbi ->
-                        'https://ftp.ncbi.nlm.nih.gov/genomes/ASSEMBLY_REPORTS/species_genome_size.txt.gz', gtdb ->
-                        'https://data.gtdb.ecogenomic.org/releases/latest/ar53_metadata.tsv.gz
-                        https://data.gtdb.ecogenomic.org/releases/latest/bac120_metadata.tsv.gz' (default: None)
+  -d, --db-prefix  [ ...]
+                        Database prefix(es) used for classification. Only '.tax' file(s) are required.
 
 output arguments:
   -o, --output-prefix OUTPUT_PREFIX
@@ -417,14 +400,12 @@ output arguments:
   -f, --output-format   Output format [text, tsv, csv, bioboxes]. text outputs a tabulated formatted text file for
                         better visualization. bioboxes is the the CAMI challenge profiling format (only
                         percentage/abundances are reported). (default: tsv)
-  -t, --report-type     Type of report [abundance, reads, matches, dist, dist+abundance]. 'abundance' -> tax. abundance
-                        (correct by genome size), 'reads' -> sequence abundance, 'matches' -> report all unique and
-                        shared matches, 'dist' -> simple re-distribution of shared reads based on unique reads,
-                        'dist+abundance' -> like dist corrected by genome size (default: abundance)
+  -t, --report-type     Type of report [abundance, reads, matches]. 'abundance' -> tax. abundance (correct by genome
+                        size), 'reads' -> sequence abundance, 'matches' -> report all unique and shared matches.
+                        (default: abundance)
   -r, --ranks [ ...]    Ranks to report ['', 'all', custom list]. 'all' to report full lineage avaiable. custom list may
                         contain grouped ranks using comma to be reported at the same level, e.g. 'domain,realm' kingdom
-                        phylum. empty for default ranks [domain phylum class order family genus species assembly].
-                        (default: [])
+                        phylum. empty for default ranks [domain phylum class order family genus species]. (default: [])
   -b, --ranks-abundance [ ...]
                         Limit the ranks that genome sizes are considered for abundance estimation. Counts in other ranks
                         will be corrected by the size of its closest parent. By default consider all ranks. ['all',
@@ -444,7 +425,7 @@ output arguments:
                         [])
   -c, --top-percentile 
                         Top percentile filter, based on percentage/relative abundance. Applied only at default ranks
-                        [domain phylum class order family genus species assembly] (default: 0)
+                        [domain phylum class order family genus species] (default: 0)
   -n, --normalize       Ignore the number of unclassified reads, normalizing the output to 100%. Use with caution, can
                         drastically change abundance estimations. (default: False)
 
@@ -459,7 +440,8 @@ filter arguments:
                         specific number] (default: 0)
   --names [ ...]        Show only entries matching exact names of the provided list (default: [])
   --names-with [ ...]   Show entries containing full or partial names of the provided list (default: [])
-  --taxids [ ...]       One or more taxids to report (including children taxa) (default: [])
+  --taxids [ ...]       One or more taxids to report (including children taxa). Negation is possible with the '^'
+                        prefix. (default: [])
 ```
 
 </details>
@@ -514,7 +496,8 @@ filter arguments:
                         specific number] (default: 0)
   --names [ ...]        Show only entries matching exact names of the provided list (default: [])
   --names-with [ ...]   Show entries containing full or partial names of the provided list (default: [])
-  --taxids [ ...]       One or more taxids to report (including children taxa) (default: [])
+  --taxids [ ...]       One or more taxids to report (including children taxa). Negation is possible with the '^'
+                        prefix. (default: [])
 ```
 
 </details>

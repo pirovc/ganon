@@ -140,7 +140,7 @@ def parse_genome_size_files(cfg, build_output_folder):
     return sizes
 
 
-def parse_genome_size_tax(tax_files):
+def parse_genome_size_from_tax(tax_files):
     """
     Parse last column of a .tax file and retrieve genome_sizes to a dict {node: size}
     If nodes are repeated among files with different sizes, keep largest
